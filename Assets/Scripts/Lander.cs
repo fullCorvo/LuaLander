@@ -4,6 +4,8 @@ using UnityEngine.InputSystem;
 
 public class Lander : MonoBehaviour
 {
+    private const float GRAVITY_NORMAL = 0.7f;
+
     //Singleton
     public static Lander Instance { get; private set; }
 
@@ -12,15 +14,40 @@ public class Lander : MonoBehaviour
     public event EventHandler OnLeftForce;
     public event EventHandler OnBeforeForce;
     public event EventHandler OnCoinPickup;
+    public event EventHandler<OnStateChangeEventArgs> OnStateChange;
+    public class OnStateChangeEventArgs : EventArgs {
+        public State state;
+    }
     public event EventHandler<OnLandedEventArgs> OnLanded;
     public class OnLandedEventArgs : EventArgs {
         public int landingScore;
+        public LandingType landingType;
+        public float dotVector;
+        public float landingSpeed;
+        public float scoreMultiplier;
+    }
+
+    public enum LandingType
+    {
+        Success,
+        WrongLandingArea,
+        TooSteepAngle,
+        TooFastLanding
+    }
+
+    public enum State
+    {
+        WaitingToStart,
+        Normal,
+        GameOver
     }
 
     private Rigidbody2D landerRigidbody2D;
     private float force = 700f;
-    float turnSpeed = 100f;
-    private float fuelAmount = 10f;
+    private float turnSpeed = 100f;
+    private float fuelAmount;
+    private float fuelAmountMax = 10f;
+    private State state;
 
 
     //Awake to get references attached to this object, Start to get external references
@@ -29,6 +56,10 @@ public class Lander : MonoBehaviour
         Instance = this; //Singleton
 
         landerRigidbody2D = GetComponent<Rigidbody2D>();
+        landerRigidbody2D.gravityScale = 0f; 
+
+        fuelAmount = fuelAmountMax;
+        SetState(State.WaitingToStart);
     }
 
 
@@ -36,35 +67,60 @@ public class Lander : MonoBehaviour
     {
         OnBeforeForce?.Invoke(this, EventArgs.Empty);
 
-        if (fuelAmount <= 0f)
+
+        switch (state)
         {
-            //No fuel
-            return;
+            default:
+            case State.WaitingToStart:
+                if (Keyboard.current.upArrowKey.isPressed || 
+                    Keyboard.current.leftArrowKey.isPressed || 
+                    Keyboard.current.rightArrowKey.isPressed)
+                {
+                    landerRigidbody2D.gravityScale = GRAVITY_NORMAL;
+                    SetState(State.Normal);
+                }
+                break;
+            case State.Normal:
+
+                if (fuelAmount <= 0f)
+                {
+                    //No fuel
+                    return;
+                }
+
+                if (Keyboard.current.upArrowKey.isPressed || 
+                    Keyboard.current.leftArrowKey.isPressed || 
+                    Keyboard.current.rightArrowKey.isPressed)
+                {
+                    ConsumeFuel();
+                }
+
+                //Input System
+                if (Keyboard.current.upArrowKey.isPressed)
+                {
+                    landerRigidbody2D.AddForce(force * transform.up * Time.deltaTime);
+                    OnUpForce?.Invoke(this, EventArgs.Empty);
+                }
+
+                if (Keyboard.current.leftArrowKey.isPressed)
+                {
+                    landerRigidbody2D.AddTorque(+turnSpeed * Time.deltaTime);
+                    OnLeftForce?.Invoke(this, EventArgs.Empty);
+                }
+
+                if (Keyboard.current.rightArrowKey.isPressed)
+                {
+                    landerRigidbody2D.AddTorque(-turnSpeed * Time.deltaTime);
+                    OnRightForce?.Invoke(this, EventArgs.Empty);
+                }
+                break;
+            case State.GameOver:
+                break;
         }
 
-        if (Keyboard.current.upArrowKey.isPressed || Keyboard.current.leftArrowKey.isPressed || Keyboard.current.rightArrowKey.isPressed)
-        {
-            ConsumeFuel();
-        }
 
-        //Input System
-        if (Keyboard.current.upArrowKey.isPressed)
-        {
-            landerRigidbody2D.AddForce(force * transform.up * Time.deltaTime);
-            OnUpForce?.Invoke(this, EventArgs.Empty);
-        }
 
-        if (Keyboard.current.leftArrowKey.isPressed)
-        {
-            landerRigidbody2D.AddTorque(+turnSpeed * Time.deltaTime);
-            OnLeftForce?.Invoke(this, EventArgs.Empty);
-        }
 
-        if (Keyboard.current.rightArrowKey.isPressed)
-        {
-            landerRigidbody2D.AddTorque(-turnSpeed * Time.deltaTime);
-            OnRightForce?.Invoke(this, EventArgs.Empty);
-        }
     }
 
 
@@ -72,7 +128,15 @@ public class Lander : MonoBehaviour
     {
         if (!collision2D.gameObject.TryGetComponent(out LandingPad landingPad))
         {
-            Debug.Log("Crash on terrain!");
+            OnLanded?.Invoke(this, new OnLandedEventArgs
+            {
+                landingScore = 0,
+                landingType = LandingType.WrongLandingArea,
+                dotVector = 0f,
+                landingSpeed = 0,
+                scoreMultiplier = 0
+            });
+            SetState(State.GameOver);
             return;
         }
 
@@ -81,7 +145,15 @@ public class Lander : MonoBehaviour
 
         if (collision2D.relativeVelocity.magnitude > softLandingVelocityMagnitude)
         {
-            Debug.Log("Landed too hard!");
+            OnLanded?.Invoke(this, new OnLandedEventArgs
+            {
+                landingScore = 0,
+                landingType = LandingType.TooFastLanding,
+                dotVector = 0,
+                landingSpeed = relativeVelocityMagnitude,
+                scoreMultiplier = 0
+            });
+            SetState(State.GameOver);
             return;
         }
 
@@ -90,7 +162,15 @@ public class Lander : MonoBehaviour
 
         if (dotVector < minDotVector)
         {
-            Debug.Log("Landed on a too steep angle!");
+            OnLanded?.Invoke(this, new OnLandedEventArgs
+            {
+                landingScore = 0,
+                landingType = LandingType.TooSteepAngle,
+                dotVector = dotVector,
+                landingSpeed = relativeVelocityMagnitude,
+                scoreMultiplier = landingPad.GetScoreMultiplier()
+            });
+            SetState(State.GameOver);
             return;
         }
         
@@ -105,9 +185,15 @@ public class Lander : MonoBehaviour
 
         int landingScore = Mathf.RoundToInt((landingAngleScore + landingSpeedScore) * landingPad.GetScoreMultiplier());
 
-        OnLanded?.Invoke(this, new OnLandedEventArgs {
-            landingScore = landingScore
+        OnLanded?.Invoke(this, new OnLandedEventArgs
+        {
+            landingScore = landingScore,
+            landingType = LandingType.Success,
+            dotVector = dotVector,
+            landingSpeed = relativeVelocityMagnitude,
+            scoreMultiplier = landingPad.GetScoreMultiplier()
         });
+        SetState(State.GameOver);
     }
 
 
@@ -117,6 +203,11 @@ public class Lander : MonoBehaviour
         {
             float addFuelAmount = 10f;
             fuelAmount += addFuelAmount;
+            if (fuelAmount > fuelAmountMax)
+            {
+                fuelAmount = fuelAmountMax;
+            }
+
             fuelPickup.DestroySelf();
         }
 
@@ -127,9 +218,38 @@ public class Lander : MonoBehaviour
         }
     }
 
+    private void SetState(State state)
+    {
+        this.state = state;
+        OnStateChange?.Invoke(this, new OnStateChangeEventArgs
+        {
+            state = state
+        });
+    }
+
     private void ConsumeFuel()
     {
         float fuelConsumptionAmount = 1f;
         fuelAmount -= fuelConsumptionAmount * Time.deltaTime;
+    }
+
+    public float GetSpeedX()
+    {
+        return landerRigidbody2D.linearVelocityX;
+    }
+
+    public float GetSpeedY()
+    {
+        return landerRigidbody2D.linearVelocityY;
+    }
+
+    public float GetFuelAmount()
+    {
+        return fuelAmount;
+    }
+
+    public float GetFuelAmountNormalized()
+    {
+        return fuelAmount/fuelAmountMax;
     }
 }

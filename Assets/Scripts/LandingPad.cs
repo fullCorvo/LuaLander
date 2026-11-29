@@ -8,8 +8,4 @@ public class LandingPad : MonoBehaviour {
     {
         return scoreMultiplier;
     }
-
-
-
-
 }

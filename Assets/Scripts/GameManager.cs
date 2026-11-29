@@ -2,12 +2,35 @@ using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
+    public static GameManager Instance { get; private set; }
+
     private int score;
+    private float time;
+    private bool isTimerActive;
+
+    private void Awake()
+    {
+        Instance = this;
+    }
 
     private void Start()
     {
         Lander.Instance.OnCoinPickup += Instance_OnCoinPickup;
         Lander.Instance.OnLanded += Instance_OnLanded;
+        Lander.Instance.OnStateChange += Instance_OnStateChange;
+    }
+
+    private void Instance_OnStateChange(object sender, Lander.OnStateChangeEventArgs e)
+    {
+        isTimerActive = e.state == Lander.State.Normal;
+    }
+
+    private void Update()
+    {
+        if (isTimerActive)
+        {
+            time += Time.deltaTime;
+        }
     }
 
     private void Instance_OnLanded(object sender, Lander.OnLandedEventArgs e)
@@ -24,5 +47,15 @@ public class GameManager : MonoBehaviour
     {
         score += addScoreAmount;
         Debug.Log("Score: " + score);
+    }
+
+    public int GetScore()
+    {
+        return score;
+    }
+
+    public float GetTime()
+    {
+        return time;
     }
 }
