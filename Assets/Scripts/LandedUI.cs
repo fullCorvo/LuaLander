@@ -8,13 +8,15 @@ public class LandedUI : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI titleTextMesh; 
     [SerializeField] private TextMeshProUGUI statsTextMesh;
+    [SerializeField] private TextMeshProUGUI nextButtonTextMesh;
     [SerializeField] private Button nextButton;
 
-    private void Awake()
-    {
-        nextButton.onClick.AddListener(() =>
-        {
-            SceneManager.LoadScene(0);
+
+    private Action nextButtonClickAction;
+
+    private void Awake() {
+        nextButton.onClick.AddListener(() => {
+            nextButtonClickAction();
         });
     }
 
@@ -30,10 +32,14 @@ public class LandedUI : MonoBehaviour
         if (e.landingType == Lander.LandingType.Success)
         {
             titleTextMesh.text = "SUCCESSFUL LANDING!";
+            nextButtonClickAction = GameManager.Instance.GoToNextLevel;
+            nextButtonTextMesh.text = "CONTINUE";
         }
         else
         {
             titleTextMesh.text = "<color=#ff0000>CRASH!</color>";
+            nextButtonClickAction = GameManager.Instance.RetryLevel;
+            nextButtonTextMesh.text = "RETRY";
         }
 
         statsTextMesh.text =

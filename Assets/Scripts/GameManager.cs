@@ -1,8 +1,15 @@
+using NUnit.Framework;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
+
+    private static int levelNumber = 1;
+
+    [SerializeField] private List<GameLevel> gameLevelList;
 
     private int score;
     private float time;
@@ -18,6 +25,8 @@ public class GameManager : MonoBehaviour
         Lander.Instance.OnCoinPickup += Instance_OnCoinPickup;
         Lander.Instance.OnLanded += Instance_OnLanded;
         Lander.Instance.OnStateChange += Instance_OnStateChange;
+
+        LoadCurrentLevel();
     }
 
     private void Instance_OnStateChange(object sender, Lander.OnStateChangeEventArgs e)
@@ -30,6 +39,16 @@ public class GameManager : MonoBehaviour
         if (isTimerActive)
         {
             time += Time.deltaTime;
+        }
+    }
+
+    private void LoadCurrentLevel()
+    {
+        foreach (GameLevel gameLevel in gameLevelList) {
+            if (gameLevel.GetLevelNumber() == levelNumber) {
+               GameLevel spawnedGameLevel = Instantiate(gameLevel, Vector3.zero, Quaternion.identity);
+               Lander.Instance.transform.position = spawnedGameLevel.GetLanderStartPosition();
+            }
         }
     }
 
@@ -57,5 +76,18 @@ public class GameManager : MonoBehaviour
     public float GetTime()
     {
         return time;
+    }
+
+    public void GoToNextLevel() {
+        levelNumber++;
+        SceneManager.LoadScene(0);
+    }
+
+    public void RetryLevel() {
+        SceneManager.LoadScene(0);
+    }
+
+    public int GetLevelNumber() {
+        return levelNumber;
     }
 }
