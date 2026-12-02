@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   currentVersion: 1.00
   subtype: lunarLanderFree
-  lastShownTimestamp: 1796068655
+  lastShownTimestamp: 1796240333
   lastUpdateResponse:
     version: 1.00
     versionUrl: https://unitycodemonkey.com
-  checkedLastUpdateTimestamp: 1796068655
+  checkedLastUpdateTimestamp: 1796240333
   lastQOTDResponse:
     questionId: 365
     questionText: 'What is the possible error in this code:
@@ -39,17 +39,17 @@ MonoBehaviour:
     answerC: 2 ticks at once
     answerD: 
     answerE: 
-  lastQotdTimestamp: 1796068655
+  lastQotdTimestamp: 1796240333
   lastDynamicHeaderResponse:
     topImageUrl: https://codemonkeyexternal.blob.core.windows.net/external/Misc/codeMonkeyEndOfSummerBundleOct26.png
     topText: Back for a limited time until the END OF SUMMER, 80% OFF all my Courses and Games!
     topLink: summerbundle
     bottomText: FREE Game Dev Insights every week straight to your inbox!
     bottomLink: gamedevreport
-  lastDynamicHeaderTimestamp: 1796068655
+  lastDynamicHeaderTimestamp: 1796240333
   websiteLatestMessage:
     text: <a href="https://cmonkey.co/freecourses">Check out all my FREE courses! Click here!</a>
-  websiteLatestMessageTimestamp: 1796068655
+  websiteLatestMessageTimestamp: 1796240333
   websiteLatestVideos:
     videos:
     - youTubeId: HneWznyXsSo
@@ -60,4 +60,4 @@ MonoBehaviour:
       title: Why AI Skills are a GAME CHANGER for your Assets!
     - youTubeId: XX99tMlUcZw
       title: My thoughts on AI Game Dev and the future of this channel.
-  websiteLatestVideosTimestamp: 1796068655
+  websiteLatestVideosTimestamp: 1796240333
