@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using System.Collections.Generic;
+using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -10,6 +11,8 @@ public class GameManager : MonoBehaviour
     private static int levelNumber = 1;
 
     [SerializeField] private List<GameLevel> gameLevelList;
+    [SerializeField] private CinemachineCamera cinemachineCamera;
+
 
     private int score;
     private float time;
@@ -32,6 +35,11 @@ public class GameManager : MonoBehaviour
     private void Instance_OnStateChange(object sender, Lander.OnStateChangeEventArgs e)
     {
         isTimerActive = e.state == Lander.State.Normal;
+
+        if (e.state ==Lander.State.Normal) {
+            cinemachineCamera.Target.TrackingTarget = Lander.Instance.transform;
+            CinemachineCameraZoom2D.Instance.SetNormalOrthographicSize();
+        }
     }
 
     private void Update()
@@ -48,6 +56,8 @@ public class GameManager : MonoBehaviour
             if (gameLevel.GetLevelNumber() == levelNumber) {
                GameLevel spawnedGameLevel = Instantiate(gameLevel, Vector3.zero, Quaternion.identity);
                Lander.Instance.transform.position = spawnedGameLevel.GetLanderStartPosition();
+               cinemachineCamera.Target.TrackingTarget = spawnedGameLevel.getCameraStartTarget();
+               CinemachineCameraZoom2D.Instance.SetTartgetOrthographicSize(spawnedGameLevel.GetZoomedOutOrthographicSize()); 
             }
         }
     }
