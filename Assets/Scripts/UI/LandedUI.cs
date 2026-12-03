@@ -10,13 +10,17 @@ public class LandedUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI statsTextMesh;
     [SerializeField] private TextMeshProUGUI nextButtonTextMesh;
     [SerializeField] private Button nextButton;
-
+    [SerializeField] private Button mainMenuButton;
 
     private Action nextButtonClickAction;
 
     private void Awake() {
         nextButton.onClick.AddListener(() => {
             nextButtonClickAction();
+        });
+
+        mainMenuButton.onClick.AddListener(() => {
+            SceneLoader.LoadScene(SceneLoader.Scene.MainMenuScene);
         });
     }
 
@@ -54,6 +58,7 @@ public class LandedUI : MonoBehaviour
     private void Show()
     {
         gameObject.SetActive(true);
+        nextButton.Select();
     }
 
     private void Hide()
