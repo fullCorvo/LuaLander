@@ -14,6 +14,7 @@ public class Lander : MonoBehaviour
     public event EventHandler OnLeftForce;
     public event EventHandler OnBeforeForce;
     public event EventHandler OnCoinPickup;
+    public event EventHandler OnFuelPickup;
     public event EventHandler<OnStateChangeEventArgs> OnStateChange;
     public class OnStateChangeEventArgs : EventArgs {
         public State state; 
@@ -65,7 +66,6 @@ public class Lander : MonoBehaviour
 
     private void FixedUpdate() {
         OnBeforeForce?.Invoke(this, EventArgs.Empty);
-
 
         switch (state)
         {
@@ -203,6 +203,8 @@ public class Lander : MonoBehaviour
             {
                 fuelAmount = fuelAmountMax;
             }
+
+            OnFuelPickup?.Invoke(this, EventArgs.Empty);
 
             fuelPickup.DestroySelf();
         }
